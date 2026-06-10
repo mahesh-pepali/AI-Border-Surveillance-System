@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🛡️ Multi-Zone Command Center - Border Surveillance</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --primary-dark: #0a0f0d;
+            --secondary-dark: #0d1912;
+            --tertiary-dark: #061208;
+            --accent-green: #00ff88;
+            --accent-green-dim: #00cc6a;
+            --tactical-amber: #ff9500;
+            --alert-red: #ff3b30;
+            --scanner-blue: #00d4ff;
+            --text-primary: #e8f5e9;
+            --text-secondary: #81c784;
+            --border-color: #1a3d2e;
+            --card-bg: rgba(10, 30, 20, 0.85);
+        }
+        
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: var(--primary-dark);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        /* Tactical Grid Background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                linear-gradient(90deg, rgba(0, 255, 136, 0.02) 1px, transparent 1px),
+                linear-gradient(rgba(0, 255, 136, 0.02) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        /* Header */
+        .header {
+            background: var(--card-bg);
+            padding: 15px 25px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px solid var(--accent-green);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                90deg,
+                transparent,
+                transparent 10px,
+                rgba(0, 255, 136, 0.02) 10px,
+                rgba(0, 255, 136, 0.02) 11px
+            );
+            pointer-events: none;
+        }
+        
+        .header h1 {
+            margin: 0;
+            font-family: 'Orbitron', monospace;
+            font-size: 1.4em;
+            color: var(--accent-green);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 15px rgba(0, 255, 136, 0.5);
+            position: relative;
+            z-index: 1;
+        }
+        
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .system-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 18px;
+            background: rgba(0, 255, 136, 0.15);
+            border: 1px solid var(--accent-green-dim);
+            font-family: 'Orbitron', monospace;
+            font-size: 0.8em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .system-status.alert {
+            background: rgba(255, 59, 48, 0.25);
+            border-color: var(--alert-red);
+            animation: pulse-alert 1s infinite;
+        }
+        
+        @keyframes pulse-alert {
+            0%, 100% { box-shadow: 0 0 15px rgba(255, 59, 48, 0.5); }
+            50% { box-shadow: 0 0 30px rgba(255, 59, 48, 0.8); }
+        }
+        
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--accent-green);
+            box-shadow: 0 0 10px var(--accent-green);
+            animation: pulse-glow 2s infinite;
+        }
+        
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .status-dot.alert {
+            background: var(--alert-red);
+            box-shadow: 0 0 10px var(--alert-red);
+        }
+        
+        .btn {
+            padding: 12px 22px;
+            border: none;
+            font-family: 'Orbitron', monospace;
+            font-size: 0.85em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .btn-back {
+            background: linear-gradient(135deg, var(--scanner-blue), #0099cc);
+            clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+        }
+        
+        .btn-back:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 212, 255, 0.4);
+        }
+        
+        /* Main Content */
+        .main-container {
+            display: flex;
+            height: calc(100vh - 70px);
+            position: relative;
+            z-index: 1;
+        }
+        
+        /* Camera Grid */
+        .camera-grid-container {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        .grid-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+            padding: 12px 15px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+        }
+        
+        .grid-controls h2 {
+            margin: 0;
+            font-family: 'Orbitron', monospace;
+            font-size: 1.1em;
+            color: var(--accent-green);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .layout-buttons {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .layout-btn {
+            padding: 10px 16px;
+            background: rgba(0, 255, 136, 0.1);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-family: 'Orbitron', monospace;
+            font-size: 0.8em;
+            transition: all 0.3s;
+        }
+        
+        .layout-btn:hover, .layout-btn.active {
+            background: var(--accent-green);
+            border-color: var(--accent-green);
+            color: var(--primary-dark);
+        }
+        
+        .camera-grid {
+            display: grid;
+            gap: 15px;
+            transition: all 0.3s;
+        }
+        
+        .camera-grid.grid-2x2 { grid-template-columns: repeat(2, 1fr); }
+        .camera-grid.grid-3x3 { grid-template-columns: repeat(3, 1fr); }
+        .camera-grid.grid-4x4 { grid-template-columns: repeat(4, 1fr); }
+        .camera-grid.grid-1x1 { grid-template-columns: 1fr; }
+        
+        /* Camera Feed Card */
+        .camera-feed {
+            background: var(--tertiary-dark);
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            transition: all 0.3s;
+            position: relative;
+        }
+        
+        .camera-feed::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.05) 0%, transparent 50%);
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            z-index: 1;
+        }
+        
+        .camera-feed:hover {
+            border-color: var(--accent-green);
+            box-shadow: 0 0 30px rgba(0, 255, 136, 0.2);
+        }
+        
+        .camera-feed:hover::before {
+            opacity: 1;
+        }
+        
+        .camera-feed.alert {
+            border-color: var(--alert-red);
+            animation: border-pulse 1s infinite;
+        }
+        
+        @keyframes border-pulse {
+            0%, 100% { box-shadow: 0 0 15px rgba(255, 59, 48, 0.3); }
+            50% { box-shadow: 0 0 30px rgba(255, 59, 48, 0.6); }
+        }
+        
+        .camera-header {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 12px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            position: relative;
+            z-index: 2;
+        }
+        
+        .camera-name {
+            font-family: 'Orbitron', monospace;
+            font-weight: 600;
+            font-size: 0.85em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .camera-name .zone-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-green);
+            box-shadow: 0 0 8px var(--accent-green);
+            animation: pulse-glow 2s infinite;
+        }
+        
+        .camera-name .zone-indicator.alert {
+            background: var(--alert-red);
+            box-shadow: 0 0 8px var(--alert-red);
+        }
+        
+        .camera-status {
+            font-size: 0.7em;
+            padding: 4px 10px;
+            background: rgba(0, 255, 136, 0.2);
+            border: 1px solid var(--accent-green-dim);
+            color: var(--accent-green);
+            font-family: 'Orbitron', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .camera-status.offline {
+            background: rgba(255, 59, 48, 0.2);
+            border-color: var(--alert-red);
+            color: var(--alert-red);
+        }
+        
+        .camera-video {
+            width: 100%;
+            aspect-ratio: 16/9;
+            background: #030705;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        
+        .camera-video img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        
+        .camera-video .placeholder {
+            color: var(--text-secondary);
+            font-size: 2.5em;
+        }
+        
+        .camera-footer {
+            background: rgba(0, 0, 0, 0.6);
+            padding: 10px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid var(--border-color);
+            position: relative;
+            z-index: 2;
+        }
+        
+        .camera-stats {
+            display: flex;
+            gap: 18px;
+        }
+        
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-family: 'Orbitron', monospace;
+            font-size: 0.8em;
+        }
+        
+        .stat-item.persons { color: var(--accent-green); }
+        .stat-item.vehicles { color: var(--tactical-amber); }
+        .stat-item.alerts { color: var(--alert-red); }
+        
+        .camera-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .camera-action-btn {
+            background: rgba(0, 255, 136, 0.1);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 1.1em;
+            padding: 5px 10px;
+            transition: all 0.3s;
+        }
+        
+        .camera-action-btn:hover {
+            background: var(--accent-green);
+            border-color: var(--accent-green);
+            color: var(--primary-dark);
+        }
+        
+        /* Sidebar */
+        .sidebar {
+            width: 380px;
+            background: var(--card-bg);
+            border-left: 2px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .sidebar-section {
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .sidebar-section h3 {
+            margin: 0 0 18px 0;
+            font-family: 'Orbitron', monospace;
+            color: var(--accent-green);
+            font-size: 0.95em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .sidebar-section h3::before {
+            content: '◆';
+            font-size: 0.7em;
+        }
+        
+        /* Alert Feed */
+        .alert-feed {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+        }
+        
+        .alert-feed::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .alert-feed::-webkit-scrollbar-track {
+            background: var(--secondary-dark);
+        }
+        
+        .alert-feed::-webkit-scrollbar-thumb {
+            background: var(--accent-green-dim);
+        }
+        
+        .alert-item {
+            background: rgba(255, 59, 48, 0.1);
+            border-left: 4px solid var(--alert-red);
+            padding: 14px;
+            margin-bottom: 12px;
+        }
+        
+        .alert-item.warning {
+            background: rgba(255, 149, 0, 0.1);
+            border-left-color: var(--tactical-amber);
+        }
+        
+        .alert-item.info {
+            background: rgba(0, 212, 255, 0.1);
+            border-left-color: var(--scanner-blue);
+        }
+        
+        .alert-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 6px;
+        }
+        
+        .alert-type {
+            font-family: 'Orbitron', monospace;
+            font-weight: 700;
+            font-size: 0.85em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .alert-time {
+            font-family: 'Orbitron', monospace;
+            font-size: 0.7em;
+            color: var(--text-secondary);
+        }
+        
+        .alert-camera {
+            font-size: 0.8em;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+        }
+        
+        .alert-description {
+            font-size: 0.85em;
+            color: var(--text-secondary);
+        }
+        
+        /* Stats Summary */
+        .stats-summary {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+        
+        .summary-stat {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 18px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+            position: relative;
+        }
+        
+        .summary-stat::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+        }
+        
+        .summary-stat .value {
+            font-family: 'Orbitron', monospace;
+            font-size: 2em;
+            font-weight: 700;
+        }
+        
+        .summary-stat .label {
+            font-size: 0.75em;
+            color: var(--text-secondary);
+            margin-top: 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .summary-stat.cameras .value { color: var(--scanner-blue); }
+        .summary-stat.cameras::before { background: var(--scanner-blue); }
+        .summary-stat.persons .value { color: var(--accent-green); }
+        .summary-stat.persons::before { background: var(--accent-green); }
+        .summary-stat.vehicles .value { color: var(--tactical-amber); }
+        .summary-stat.vehicles::before { background: var(--tactical-amber); }
+        .summary-stat.alerts .value { color: var(--alert-red); }
+        .summary-stat.alerts::before { background: var(--alert-red); }
+        
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-secondary);
+        }
+        
+        .empty-state .icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+        
+        /* Add Camera Button */
+        .add-camera-card {
+            background: rgba(0, 255, 136, 0.02);
+            border: 2px dashed var(--border-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 200px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .add-camera-card:hover {
+            border-color: var(--accent-green);
+            background: rgba(0, 255, 136, 0.08);
+        }
+        
+        .add-camera-card .icon {
+            font-size: 2.5em;
+            margin-bottom: 12px;
+            color: var(--accent-green);
+        }
+        
+        .add-camera-card .text {
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.9em;
+        }
+        
+        /* Fullscreen Camera */
+        .fullscreen-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.98);
+            z-index: 1000;
+            padding: 20px;
+        }
+        
+        .fullscreen-overlay.active {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .fullscreen-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 25px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+        }
+        
+        .fullscreen-header h2 {
+            font-family: 'Orbitron', monospace;
+            color: var(--accent-green);
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        .fullscreen-video {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 15px;
+        }
+        
+        .fullscreen-video img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            border: 2px solid var(--border-color);
+        }
+        
+        .close-fullscreen {
+            background: linear-gradient(135deg, var(--alert-red), #cc0000);
+            border: none;
+            color: white;
+            padding: 12px 28px;
+            cursor: pointer;
+            font-family: 'Orbitron', monospace;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .close-fullscreen:hover {
+            box-shadow: 0 0 20px rgba(255, 59, 48, 0.5);
+        }
+        
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .sidebar { width: 320px; }
+        }
+        
+        @media (max-width: 900px) {
+            .main-container { flex-direction: column; }
+            .sidebar { 
+                width: 100%;
+                height: auto;
+                max-height: 300px;
+            }
+            .camera-grid.grid-3x3,
+            .camera-grid.grid-4x4 {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        #currentTime {
+            font-family: 'Orbitron', monospace;
+            color: var(--accent-green);
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <h1>🛡️ Multi-Zone Command Center</h1>
+        <div class="header-controls">
+            <div class="system-status" id="systemStatus">
+                <span class="status-dot"></span>
+                <span>All Zones Secure</span>
+            </div>
+            <span id="currentTime"></span>
+            <a href="{{ url_for('index') }}" class="btn btn-back">← Command Center</a>
+        </div>
+    </div>
+    
+    <!-- Main Content -->
+    <div class="main-container">
+        <!-- Camera Grid -->
+        <div class="camera-grid-container">
+            <div class="grid-controls">
+                <h2>📹 Surveillance Zones ({{ cameras|length if cameras else 0 }} Active)</h2>
+                <div class="layout-buttons">
+                    <button class="layout-btn" onclick="setLayout('1x1')">1×1</button>
+                    <button class="layout-btn active" onclick="setLayout('2x2')">2×2</button>
+                    <button class="layout-btn" onclick="setLayout('3x3')">3×3</button>
+                    <button class="layout-btn" onclick="setLayout('4x4')">4×4</button>
+                </div>
+            </div>
+            
+            <div class="camera-grid grid-2x2" id="cameraGrid">
+                {% if cameras %}
+                    {% for camera in cameras %}
+                    <div class="camera-feed" id="camera-{{ camera.id }}" data-camera-id="{{ camera.id }}">
+                        <div class="camera-header">
+                            <span class="camera-name">
+                                <span class="zone-indicator"></span>
+                                {{ camera.name }}
+                            </span>
+                            <span class="camera-status">LIVE</span>
+                        </div>
+                        <div class="camera-video">
+                            <img src="{{ url_for('multi_camera_feed', camera_id=camera.id) }}" 
+                                 alt="{{ camera.name }}"
+                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                            <div class="placeholder" style="display: none;">📹</div>
+                        </div>
+                        <div class="camera-footer">
+                            <div class="camera-stats">
+                                <span class="stat-item persons">👤 <span class="count">0</span></span>
+                                <span class="stat-item vehicles">🚗 <span class="count">0</span></span>
+                                <span class="stat-item alerts">⚠️ <span class="count">0</span></span>
+                            </div>
+                            <div class="camera-actions">
+                                <button class="camera-action-btn" onclick="expandCamera('{{ camera.id }}')" title="Fullscreen">⛶</button>
+                                <button class="camera-action-btn" onclick="openInNewTab('{{ camera.id }}')" title="Open in new tab">↗</button>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <!-- Demo cameras when no cameras configured -->
+                    <div class="camera-feed" id="camera-webcam" data-camera-id="webcam">
+                        <div class="camera-header">
+                            <span class="camera-name">
+                                <span class="zone-indicator"></span>
+                                Primary Perimeter
+                            </span>
+                            <span class="camera-status">LIVE</span>
+                        </div>
+                        <div class="camera-video">
+                            <img src="{{ url_for('video_feed', feed_type='webcam', identifier='0') }}" 
+                                 alt="Perimeter Feed"
+                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                            <div class="placeholder" style="display: none; flex-direction: column; align-items: center;">
+                                <span style="font-size: 2em;">📹</span>
+                                <span style="font-size: 0.8em; color: var(--text-secondary);">Awaiting Feed</span>
+                            </div>
+                        </div>
+                        <div class="camera-footer">
+                            <div class="camera-stats">
+                                <span class="stat-item persons">👤 <span class="count">-</span></span>
+                                <span class="stat-item vehicles">🚗 <span class="count">-</span></span>
+                            </div>
+                            <div class="camera-actions">
+                                <button class="camera-action-btn" onclick="window.location.href='{{ url_for('webcam_view') }}'" title="Fullscreen">⛶</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {% for video in uploaded_videos[:3] %}
+                    <div class="camera-feed" data-camera-id="{{ loop.index }}">
+                        <div class="camera-header">
+                            <span class="camera-name">
+                                <span class="zone-indicator"></span>
+                                {{ video }}
+                            </span>
+                            <span class="camera-status">RECORDED</span>
+                        </div>
+                        <div class="camera-video">
+                            <img src="{{ url_for('video_feed', feed_type='uploaded', identifier=video) }}" 
+                                 alt="{{ video }}"
+                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                            <div class="placeholder" style="display: none; flex-direction: column; align-items: center;">
+                                <span style="font-size: 2em;">🎬</span>
+                            </div>
+                        </div>
+                        <div class="camera-footer">
+                            <div class="camera-stats">
+                                <span class="stat-item persons">👤 <span class="count">-</span></span>
+                                <span class="stat-item vehicles">🚗 <span class="count">-</span></span>
+                            </div>
+                            <div class="camera-actions">
+                                <button class="camera-action-btn" onclick="window.location.href='{{ url_for('single_uploaded_video', filename=video) }}'" title="Fullscreen">⛶</button>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    
+                    <!-- Add Camera Card -->
+                    <div class="add-camera-card" onclick="window.location.href='{{ url_for('index') }}'">
+                        <div class="icon">➕</div>
+                        <div class="text">Add Surveillance Zone</div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <!-- Stats Summary -->
+            <div class="sidebar-section">
+                <h3>Live Threat Analysis</h3>
+                <div class="stats-summary">
+                    <div class="summary-stat cameras">
+                        <div class="value" id="activeCameras">{{ cameras|length if cameras else (uploaded_videos|length + 1) }}</div>
+                        <div class="label">Active Zones</div>
+                    </div>
+                    <div class="summary-stat persons">
+                        <div class="value" id="totalPersons">0</div>
+                        <div class="label">Personnel</div>
+                    </div>
+                    <div class="summary-stat vehicles">
+                        <div class="value" id="totalVehicles">0</div>
+                        <div class="label">Vehicles</div>
+                    </div>
+                    <div class="summary-stat alerts">
+                        <div class="value" id="totalAlerts">0</div>
+                        <div class="label">Active Alerts</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Alert Feed -->
+            <div class="sidebar-section" style="flex: 1; display: flex; flex-direction: column; overflow: hidden;">
+                <h3>Threat Alert Feed</h3>
+                <div class="alert-feed" id="alertFeed">
+                    <div class="empty-state">
+                        <div class="icon">✅</div>
+                        <p>No active threats</p>
+                        <p style="font-size: 0.85em;">All zones under surveillance</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Quick Actions -->
+            <div class="sidebar-section">
+                <h3>Tactical Operations</h3>
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    <button class="btn btn-back" style="width: 100%;" onclick="refreshAllFeeds()">
+                        🔄 Refresh All Zones
+                    </button>
+                    <button class="btn btn-back" style="width: 100%; background: linear-gradient(135deg, var(--alert-red), #cc0000);" onclick="triggerTestAlert()">
+                        🔔 Test Alert System
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Fullscreen Overlay -->
+    <div class="fullscreen-overlay" id="fullscreenOverlay">
+        <div class="fullscreen-header">
+            <h2 id="fullscreenTitle">Zone Feed</h2>
+            <button class="close-fullscreen" onclick="closeFullscreen()">✕ Close</button>
+        </div>
+        <div class="fullscreen-video">
+            <img id="fullscreenImage" src="" alt="Fullscreen Feed">
+        </div>
+    </div>
+    
+    <script>
+        // Update current time
+        function updateTime() {
+            const now = new Date();
+            const options = { 
+                hour: '2-digit', 
+                minute: '2-digit', 
+                second: '2-digit',
+                hour12: false 
+            };
+            document.getElementById('currentTime').textContent = now.toLocaleTimeString('en-US', options);
+        }
+        setInterval(updateTime, 1000);
+        updateTime();
+        
+        // Layout switching
+        function setLayout(layout) {
+            const grid = document.getElementById('cameraGrid');
+            grid.className = 'camera-grid grid-' + layout;
+            
+            document.querySelectorAll('.layout-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.textContent.includes(layout.replace('x', '×'))) {
+                    btn.classList.add('active');
+                }
+            });
+        }
+        
+        // Expand camera to fullscreen
+        function expandCamera(cameraId) {
+            const overlay = document.getElementById('fullscreenOverlay');
+            const img = document.getElementById('fullscreenImage');
+            const title = document.getElementById('fullscreenTitle');
+            
+            const cameraCard = document.querySelector(`[data-camera-id="${cameraId}"]`);
+            const cameraName = cameraCard.querySelector('.camera-name').textContent.trim();
+            const videoSrc = cameraCard.querySelector('.camera-video img').src;
+            
+            title.textContent = cameraName;
+            img.src = videoSrc;
+            overlay.classList.add('active');
+        }
+        
+        function closeFullscreen() {
+            document.getElementById('fullscreenOverlay').classList.remove('active');
+        }
+        
+        // Open camera in new tab
+        function openInNewTab(cameraId) {
+            window.open(`/webcam`, '_blank');
+        }
+        
+        // Refresh all feeds
+        function refreshAllFeeds() {
+            document.querySelectorAll('.camera-video img').forEach(img => {
+                const src = img.src;
+                img.src = '';
+                setTimeout(() => { img.src = src + '?' + Date.now(); }, 100);
+            });
+        }
+        
+        // Add alert to feed
+        function addAlert(type, camera, description, severity = 'critical') {
+            const feed = document.getElementById('alertFeed');
+            const emptyState = feed.querySelector('.empty-state');
+            if (emptyState) {
+                emptyState.remove();
+            }
+            
+            const now = new Date();
+            const time = now.toLocaleTimeString('en-US', { hour12: false });
+            
+            const alertClass = severity === 'critical' ? '' : (severity === 'warning' ? 'warning' : 'info');
+            
+            const alertHtml = `
+                <div class="alert-item ${alertClass}">
+                    <div class="alert-header">
+                        <span class="alert-type">${type}</span>
+                        <span class="alert-time">${time}</span>
+                    </div>
+                    <div class="alert-camera">📹 ${camera}</div>
+                    <div class="alert-description">${description}</div>
+                </div>
+            `;
+            
+            feed.insertAdjacentHTML('afterbegin', alertHtml);
+            
+            const alertCount = document.getElementById('totalAlerts');
+            alertCount.textContent = parseInt(alertCount.textContent) + 1;
+            
+            const status = document.getElementById('systemStatus');
+            status.classList.add('alert');
+            status.querySelector('.status-dot').classList.add('alert');
+            status.querySelector('span:last-child').textContent = 'THREAT DETECTED!';
+            
+            setTimeout(() => {
+                status.classList.remove('alert');
+                status.querySelector('.status-dot').classList.remove('alert');
+                status.querySelector('span:last-child').textContent = 'All Zones Secure';
+            }, 5000);
+        }
+        
+        // Test alert
+        function triggerTestAlert() {
+            addAlert('SYSTEM TEST', 'Command Center', 'Alert system operational - All detection modules responding.', 'info');
+        }
+        
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeFullscreen();
+            if (e.key === '1') setLayout('1x1');
+            if (e.key === '2') setLayout('2x2');
+            if (e.key === '3') setLayout('3x3');
+            if (e.key === '4') setLayout('4x4');
+        });
+    </script>
+</body>
+</html>

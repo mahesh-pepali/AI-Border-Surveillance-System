@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🛡️ Border Surveillance System - Intelligent Threat Detection</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --primary-dark: #0a0f0d;
+            --secondary-dark: #0d1912;
+            --accent-green: #00ff88;
+            --accent-green-dim: #00cc6a;
+            --tactical-amber: #ff9500;
+            --alert-red: #ff3b30;
+            --scanner-blue: #00d4ff;
+            --text-primary: #e8f5e9;
+            --text-secondary: #81c784;
+            --border-color: #1a3d2e;
+            --card-bg: rgba(10, 30, 20, 0.85);
+            --glass-bg: rgba(0, 255, 136, 0.05);
+        }
+        
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: var(--primary-dark);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        /* Tactical Grid Background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                linear-gradient(90deg, rgba(0, 255, 136, 0.03) 1px, transparent 1px),
+                linear-gradient(rgba(0, 255, 136, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        /* Scanning Line Animation */
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--accent-green), transparent);
+            animation: scan 4s linear infinite;
+            pointer-events: none;
+            z-index: 1000;
+            opacity: 0.7;
+        }
+        
+        @keyframes scan {
+            0% { top: 0; }
+            100% { top: 100vh; }
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 25px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 0;
+            position: relative;
+            clip-path: polygon(0 0, 100% 0, 100% calc(100% - 15px), calc(100% - 15px) 100%, 0 100%);
+        }
+        
+        /* Corner Accents */
+        header::before, header::after {
+            content: '';
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            border: 2px solid var(--accent-green);
+        }
+        header::before {
+            top: 10px;
+            left: 10px;
+            border-right: none;
+            border-bottom: none;
+        }
+        header::after {
+            bottom: 10px;
+            right: 25px;
+            border-left: none;
+            border-top: none;
+        }
+        
+        h1 {
+            font-family: 'Orbitron', monospace;
+            color: var(--accent-green);
+            margin: 0 0 10px 0;
+            font-size: 2.2em;
+            font-weight: 900;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            text-shadow: 0 0 20px rgba(0, 255, 136, 0.5);
+        }
+        
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1em;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+        
+        .status-bar {
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 18px;
+            background: rgba(0, 255, 136, 0.08);
+            border: 1px solid var(--border-color);
+            font-size: 0.85em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%, 0 10px);
+        }
+        
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            box-shadow: 0 0 10px currentColor;
+        }
+        .status-dot.active { 
+            background: var(--accent-green); 
+            box-shadow: 0 0 15px var(--accent-green);
+            animation: pulse-glow 2s infinite;
+        }
+        .status-dot.inactive { 
+            background: var(--alert-red); 
+            box-shadow: 0 0 15px var(--alert-red);
+        }
+        .status-dot.warning { 
+            background: var(--tactical-amber); 
+            box-shadow: 0 0 15px var(--tactical-amber);
+        }
+        
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 1; box-shadow: 0 0 15px var(--accent-green); }
+            50% { opacity: 0.6; box-shadow: 0 0 5px var(--accent-green); }
+        }
+        
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 25px;
+            margin-top: 25px;
+        }
+        @media (max-width: 1100px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .section {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            padding: 25px;
+            position: relative;
+        }
+        
+        /* Section Corner Cuts */
+        .section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 20px;
+            height: 20px;
+            background: var(--primary-dark);
+            clip-path: polygon(100% 0, 0 0, 100% 100%);
+        }
+        
+        .section-title {
+            font-family: 'Orbitron', monospace;
+            color: var(--accent-green);
+            font-size: 1.2em;
+            margin: 0 0 20px 0;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--border-color);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .section-title::before {
+            content: '◆';
+            color: var(--accent-green);
+            font-size: 0.8em;
+        }
+        
+        /* Upload Section */
+        .upload-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .file-input-wrapper {
+            position: relative;
+            border: 2px dashed var(--accent-green-dim);
+            padding: 35px;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+            background: rgba(0, 255, 136, 0.02);
+        }
+        
+        .file-input-wrapper:hover {
+            border-color: var(--accent-green);
+            background: rgba(0, 255, 136, 0.08);
+            box-shadow: 0 0 30px rgba(0, 255, 136, 0.2);
+        }
+        
+        .file-input-wrapper input {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+        
+        .file-input-wrapper .icon {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .btn {
+            padding: 14px 28px;
+            border: none;
+            font-family: 'Orbitron', monospace;
+            font-size: 0.95em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: 0.5s;
+        }
+        
+        .btn:hover::before {
+            left: 100%;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-green), var(--accent-green-dim));
+            color: var(--primary-dark);
+            clip-path: polygon(15px 0, 100% 0, 100% calc(100% - 15px), calc(100% - 15px) 100%, 0 100%, 0 15px);
+        }
+        
+        .btn-primary:hover {
+            box-shadow: 0 0 30px rgba(0, 255, 136, 0.5);
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, var(--scanner-blue), #0099cc);
+            color: white;
+            clip-path: polygon(15px 0, 100% 0, 100% calc(100% - 15px), calc(100% - 15px) 100%, 0 100%, 0 15px);
+        }
+        
+        .btn-secondary:hover {
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.5);
+            transform: translateY(-2px);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, var(--alert-red), #cc0000);
+            color: white;
+            clip-path: polygon(15px 0, 100% 0, 100% calc(100% - 15px), calc(100% - 15px) 100%, 0 100%, 0 15px);
+        }
+        
+        .btn-danger:hover {
+            box-shadow: 0 0 30px rgba(255, 59, 48, 0.5);
+            transform: translateY(-2px);
+        }
+        
+        /* Webcam Button */
+        .webcam-section {
+            margin-bottom: 25px;
+        }
+        .webcam-btn {
+            width: 100%;
+            padding: 22px;
+            font-size: 1.1em;
+            animation: border-pulse-green 2s infinite;
+        }
+        
+        @keyframes border-pulse-green {
+            0%, 100% { box-shadow: 0 0 15px rgba(255, 59, 48, 0.3); }
+            50% { box-shadow: 0 0 30px rgba(255, 59, 48, 0.6); }
+        }
+        
+        /* Video Grid */
+        .video-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        
+        .video-card {
+            background: rgba(0, 20, 15, 0.8);
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            transition: all 0.3s;
+            text-decoration: none;
+            color: inherit;
+            position: relative;
+        }
+        
+        .video-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.1) 0%, transparent 50%);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .video-card:hover {
+            border-color: var(--accent-green);
+            box-shadow: 0 0 25px rgba(0, 255, 136, 0.3);
+            transform: translateY(-5px);
+        }
+        
+        .video-card:hover::before {
+            opacity: 1;
+        }
+        
+        .video-card .thumbnail {
+            width: 100%;
+            height: 160px;
+            background: var(--secondary-dark);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3em;
+            color: var(--accent-green);
+            position: relative;
+        }
+        
+        /* Radar Sweep Effect */
+        .video-card .thumbnail::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 80%;
+            height: 80%;
+            border: 1px solid var(--accent-green);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            opacity: 0.2;
+        }
+        
+        .video-card .info {
+            padding: 15px;
+            border-top: 1px solid var(--border-color);
+        }
+        
+        .video-card .name {
+            font-weight: 600;
+            margin-bottom: 5px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: var(--text-primary);
+        }
+        
+        .video-card .meta {
+            font-size: 0.85em;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        /* Sidebar */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+        
+        /* Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .stat-card {
+            background: rgba(0, 30, 20, 0.6);
+            padding: 20px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: var(--scanner-blue);
+        }
+        
+        .stat-value {
+            font-family: 'Orbitron', monospace;
+            font-size: 2.2em;
+            font-weight: 700;
+            color: var(--scanner-blue);
+        }
+        
+        .stat-label {
+            font-size: 0.8em;
+            color: var(--text-secondary);
+            margin-top: 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .stat-card.danger .stat-value { color: var(--alert-red); }
+        .stat-card.danger::before { background: var(--alert-red); }
+        .stat-card.warning .stat-value { color: var(--tactical-amber); }
+        .stat-card.warning::before { background: var(--tactical-amber); }
+        .stat-card.success .stat-value { color: var(--accent-green); }
+        .stat-card.success::before { background: var(--accent-green); }
+        
+        /* Recent Events */
+        .events-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .events-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .events-list::-webkit-scrollbar-track {
+            background: var(--secondary-dark);
+        }
+        
+        .events-list::-webkit-scrollbar-thumb {
+            background: var(--accent-green-dim);
+        }
+        
+        .event-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px;
+            background: rgba(0, 30, 20, 0.5);
+            border-left: 3px solid var(--alert-red);
+            margin-bottom: 10px;
+            transition: all 0.3s;
+        }
+        
+        .event-item:hover {
+            background: rgba(0, 255, 136, 0.05);
+        }
+        
+        .event-icon {
+            width: 42px;
+            height: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3em;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-color);
+        }
+        
+        .event-icon.perimeter_breach { 
+            border-color: var(--alert-red); 
+            color: var(--alert-red);
+        }
+        .event-icon.vehicle_threat { 
+            border-color: var(--tactical-amber); 
+            color: var(--tactical-amber);
+        }
+        .event-icon.violence { 
+            border-color: var(--alert-red); 
+            color: var(--alert-red);
+        }
+        .event-icon.loitering { 
+            border-color: var(--tactical-amber); 
+            color: var(--tactical-amber);
+        }
+        .event-icon.running { 
+            border-color: var(--scanner-blue); 
+            color: var(--scanner-blue);
+        }
+        .event-icon.intrusion { 
+            border-color: #9b59b6; 
+            color: #9b59b6;
+        }
+        
+        .event-details {
+            flex: 1;
+        }
+        
+        .event-type {
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.9em;
+        }
+        
+        .event-time {
+            font-size: 0.75em;
+            color: var(--text-secondary);
+            font-family: 'Orbitron', monospace;
+        }
+        
+        .no-events {
+            text-align: center;
+            padding: 30px;
+            color: var(--text-secondary);
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: var(--text-secondary);
+            font-size: 0.85em;
+            border-top: 1px solid var(--border-color);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        footer::before {
+            content: '[ ';
+            color: var(--accent-green);
+        }
+        
+        footer::after {
+            content: ' ]';
+            color: var(--accent-green);
+        }
+        
+        /* Multi-Camera Link Special Styling */
+        .multi-cam-section {
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.1), rgba(0, 255, 136, 0.1));
+            border: 1px solid var(--scanner-blue);
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .multi-cam-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 200%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.1), transparent);
+            animation: shimmer 3s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🛡️ Border Command Center</h1>
+            <p class="subtitle">Intelligent Border Surveillance and Threat Detection System</p>
+            <div class="status-bar">
+                <div class="status-item">
+                    <span class="status-dot {{ 'active' if yolo_enabled else 'inactive' }}"></span>
+                    <span>Person Detection</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-dot {{ 'active' if yolo_enabled else 'inactive' }}"></span>
+                    <span>Vehicle Detection</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-dot {{ 'active' if alert_configured else 'warning' }}"></span>
+                    <span>Alert System</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-dot active"></span>
+                    <span>Perimeter Active</span>
+                </div>
+            </div>
+        </header>
+        
+        <div class="main-grid">
+            <div class="content">
+                <!-- Multi-Camera Dashboard Link -->
+                <div class="section multi-cam-section">
+                    <a href="{{ url_for('multi_camera_view') }}" class="btn btn-secondary" style="width: 100%; padding: 22px; font-size: 1.1em;">
+                        📺 Multi-Zone Border Command Center
+                    </a>
+                </div>
+                
+                <!-- Webcam Section -->
+                <div class="section webcam-section">
+                    <a href="{{ url_for('webcam_view') }}" class="btn btn-danger webcam-btn">
+                        📹 Activate Live Border Monitoring
+                    </a>
+                </div>
+                
+                <!-- Upload Section -->
+                <div class="section">
+                    <h2 class="section-title">Upload Reconnaissance Footage</h2>
+                    <form class="upload-form" method="POST" enctype="multipart/form-data" action="{{ url_for('upload_video') }}">
+                        <div class="file-input-wrapper">
+                            <div class="icon">🎬</div>
+                            <div style="font-weight: 600; letter-spacing: 1px;">DROP SURVEILLANCE FOOTAGE HERE</div>
+                            <div style="font-size: 0.85em; color: var(--text-secondary); margin-top: 8px;">
+                                Supported: MP4, AVI, MOV, MKV, WebM
+                            </div>
+                            <input type="file" name="video_file" accept="video/*" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            🔍 Analyze Footage
+                        </button>
+                    </form>
+                </div>
+                
+                <!-- Uploaded Videos -->
+                <div class="section" style="margin-top: 25px;">
+                    <h2 class="section-title">Surveillance Archive</h2>
+                    {% if uploaded_videos %}
+                    <div class="video-grid">
+                        {% for video in uploaded_videos %}
+                        <a href="{{ url_for('single_uploaded_video', filename=video) }}" class="video-card">
+                            <div class="thumbnail">🎬</div>
+                            <div class="info">
+                                <div class="name">{{ video }}</div>
+                                <div class="meta">▶ Analyze Recording</div>
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="no-events">
+                        <p style="font-size: 1.1em;">📁 No footage in archive</p>
+                        <p style="font-size: 0.9em;">Upload reconnaissance footage to begin analysis</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="sidebar">
+                <!-- Stats Section -->
+                <div class="section">
+                    <h2 class="section-title">Threat Analysis (7 Days)</h2>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-value">{{ stats.total_events|default(0) }}</div>
+                            <div class="stat-label">Total Threats</div>
+                        </div>
+                        <div class="stat-card danger">
+                            <div class="stat-value">{{ stats.by_type.perimeter_breach|default(0) }}</div>
+                            <div class="stat-label">Perimeter Breaches</div>
+                        </div>
+                        <div class="stat-card warning">
+                            <div class="stat-value">{{ stats.by_type.vehicle_threat|default(0) }}</div>
+                            <div class="stat-label">Vehicle Contacts</div>
+                        </div>
+                        <div class="stat-card success">
+                            <div class="stat-value">{{ stats.by_type.intrusion|default(0) }}</div>
+                            <div class="stat-label">Zone Intrusions</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Recent Events -->
+                <div class="section">
+                    <h2 class="section-title">Recent Threat Alerts</h2>
+                    <div class="events-list">
+                        {% if stats.recent_events %}
+                            {% for event in stats.recent_events[:5] %}
+                            <div class="event-item">
+                                <div class="event-icon {{ event.activity_type }}">
+                                    {% if event.activity_type == 'perimeter_breach' %}🚧
+                                    {% elif event.activity_type == 'vehicle_threat' %}🚗
+                                    {% elif event.activity_type == 'violence' %}⚠️
+                                    {% elif event.activity_type == 'loitering' %}🚶
+                                    {% elif event.activity_type == 'running' %}🏃
+                                    {% elif event.activity_type == 'intrusion' %}🚫
+                                    {% else %}📌{% endif %}
+                                </div>
+                                <div class="event-details">
+                                    <div class="event-type">{{ event.activity_type|replace('_', ' ')|title }}</div>
+                                    <div class="event-time">{{ event.timestamp }}</div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="no-events">
+                                <p>✅ No active threats</p>
+                                <p style="font-size: 0.85em;">Perimeter secure</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Email Config Status -->
+                <div class="section">
+                    <h2 class="section-title">Alert Configuration</h2>
+                    {% if alert_configured %}
+                    <p style="color: var(--accent-green);">✓ Alert system configured and active</p>
+                    {% else %}
+                    <p style="color: var(--tactical-amber);">⚠ Configure SMTP in settings.yaml</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            Intelligent Border Surveillance and Threat Detection System | Powered by YOLO + CLIP + OpenCV
+        </footer>
+    </div>
+</body>
+</html>
